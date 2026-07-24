@@ -1,0 +1,489 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --c-accent: #185FA5; --c-accent-light: #E6F1FB;
+    --c-success: #3B6D11; --c-success-light: #EAF3DE;
+    --c-warn: #BA7517; --c-warn-light: #FAEEDA;
+    --c-danger: #A32D2D; --c-danger-light: #FCEBEB;
+    --c-gray: #888780; --c-gray-light: #F1EFE8;
+  }
+  .app { display:flex; flex-direction:column; gap:0; padding:0 0 2rem; }
+  .topbar { display:flex; align-items:center; justify-content:space-between; padding:12px 20px; border-bottom:0.5px solid var(--color-border-tertiary); background:var(--color-background-primary); }
+  .tabs { display:flex; border-bottom:0.5px solid var(--color-border-tertiary); background:var(--color-background-primary); padding:0 20px; }
+  .tab { font-size:13px; padding:10px 14px; cursor:pointer; border-bottom:2px solid transparent; color:var(--color-text-secondary); transition:all 0.15s; }
+  .tab.active { color:var(--c-accent); border-bottom-color:var(--c-accent); font-weight:500; }
+  .tab:hover:not(.active) { color:var(--color-text-primary); }
+  .panel { display:none; padding:16px 20px; }
+  .panel.active { display:block; }
+  .two-col { display:grid; grid-template-columns:1fr 340px; gap:16px; }
+  .video-wrap { background:#111; border-radius:var(--border-radius-lg); overflow:hidden; }
+  video { width:100%; display:block; max-height:260px; background:#000; }
+  .video-placeholder { min-height:200px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; cursor:pointer; padding:32px; }
+  .video-placeholder p { color:#aaa; font-size:13px; text-align:center; }
+  .vc-bar { display:flex; align-items:center; gap:8px; padding:8px 10px; background:#1a1a1a; }
+  .vc-btn { background:none; border:none; cursor:pointer; color:#ccc; padding:4px 6px; border-radius:4px; font-size:13px; line-height:1; }
+  .vc-btn:hover { background:#333; color:#fff; }
+  .vc-progress { flex:1; height:4px; background:#444; border-radius:2px; cursor:pointer; position:relative; }
+  .vc-fill { height:100%; background:var(--c-accent); border-radius:2px; pointer-events:none; width:0%; }
+  .vc-time { font-size:11px; color:#aaa; font-variant-numeric:tabular-nums; min-width:90px; text-align:right; }
+  .url-row { display:flex; gap:8px; margin-top:8px; }
+  .url-row input { flex:1; font-size:13px; padding:7px 10px; border:0.5px solid var(--color-border-secondary); border-radius:var(--border-radius-md); background:var(--color-background-primary); color:var(--color-text-primary); }
+  .btn { font-size:12px; padding:7px 14px; border:0.5px solid var(--color-border-secondary); border-radius:var(--border-radius-md); background:var(--color-background-primary); color:var(--color-text-primary); cursor:pointer; transition:background 0.1s; white-space:nowrap; }
+  .btn:hover { background:var(--color-background-secondary); }
+  .btn.primary { background:var(--c-accent); color:#fff; border-color:var(--c-accent); }
+  .btn.primary:hover { background:#0C447C; }
+  .btn.danger { background:var(--c-danger-light); color:var(--c-danger); border-color:var(--c-danger); }
+  .btn.success { background:var(--c-success-light); color:var(--c-success); border-color:var(--c-success); }
+  .btn.warn { background:var(--c-warn-light); color:var(--c-warn); border-color:var(--c-warn); }
+  .btn.sm { padding:5px 10px; font-size:11px; }
+  .btn:disabled { opacity:0.4; cursor:not-allowed; }
+  .side-panel { display:flex; flex-direction:column; gap:12px; }
+  .card { background:var(--color-background-primary); border:0.5px solid var(--color-border-tertiary); border-radius:var(--border-radius-lg); padding:12px 14px; }
+  .card-title { font-size:11px; font-weight:500; text-transform:uppercase; letter-spacing:0.06em; color:var(--color-text-secondary); margin-bottom:10px; }
+  .timer-display { font-size:36px; font-weight:500; font-variant-numeric:tabular-nums; color:var(--color-text-primary); text-align:center; letter-spacing:-0.02em; margin:4px 0; }
+  .step-name-input { width:100%; font-size:13px; padding:7px 10px; border:0.5px solid var(--color-border-secondary); border-radius:var(--border-radius-md); background:var(--color-background-secondary); color:var(--color-text-primary); margin-bottom:8px; transition:border-color 0.15s, background 0.15s; }
+  .step-name-input.highlight { border-color:var(--c-accent); background:var(--c-accent-light); }
+  .notes-input { width:100%; font-size:12px; padding:6px 8px; border:0.5px solid var(--color-border-secondary); border-radius:var(--border-radius-md); background:var(--color-background-secondary); color:var(--color-text-primary); resize:none; height:52px; }
+  .btn-row { display:flex; gap:6px; flex-wrap:wrap; }
+  .steps-list { display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto; }
+  .step-item { display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:var(--border-radius-md); border:0.5px solid var(--color-border-tertiary); background:var(--color-background-secondary); font-size:12px; }
+  .step-item.ignored { opacity:0.45; text-decoration:line-through; }
+  .step-item.pending { border-color:var(--c-warn); background:var(--c-warn-light); }
+  .step-num { font-size:10px; font-weight:500; color:#fff; background:var(--c-accent); border-radius:999px; min-width:18px; height:18px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .step-num.ign { background:var(--c-gray); }
+  .step-info { flex:1; min-width:0; }
+  .step-title { font-weight:500; color:var(--color-text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .step-meta { font-size:11px; color:var(--color-text-secondary); margin-top:2px; }
+  .icon-btn { background:none; border:none; cursor:pointer; padding:3px; border-radius:4px; color:var(--color-text-secondary); font-size:14px; line-height:1; }
+  .icon-btn:hover { background:var(--color-background-tertiary); color:var(--color-text-primary); }
+  .badge { font-size:10px; padding:2px 6px; border-radius:999px; font-weight:500; }
+  .badge-ign { background:var(--c-gray-light); color:var(--c-gray); }
+  .badge-done { background:var(--c-accent-light); color:var(--c-accent); }
+  .status-bar { display:flex; align-items:center; gap:10px; font-size:12px; color:var(--color-text-secondary); padding:6px 0 0; }
+  .dot { width:7px; height:7px; border-radius:50%; background:var(--c-gray); flex-shrink:0; }
+  .dot.rec { background:#E24B4A; animation:pulse 1s ease infinite; }
+  .dot.naming { background:var(--c-warn); animation:pulse 0.8s ease infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;}50%{opacity:0.4;} }
+  .summary-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+  .metric { background:var(--color-background-secondary); border-radius:var(--border-radius-md); padding:10px 12px; }
+  .metric-label { font-size:11px; color:var(--color-text-secondary); margin-bottom:4px; }
+  .metric-val { font-size:20px; font-weight:500; color:var(--color-text-primary); font-variant-numeric:tabular-nums; }
+  .full-table { width:100%; border-collapse:collapse; font-size:13px; }
+  .full-table th { text-align:left; font-size:11px; font-weight:500; text-transform:uppercase; letter-spacing:0.06em; color:var(--color-text-secondary); padding:6px 8px; border-bottom:0.5px solid var(--color-border-tertiary); }
+  .full-table td { padding:8px; border-bottom:0.5px solid var(--color-border-tertiary); color:var(--color-text-primary); vertical-align:middle; }
+  .full-table tr:last-child td { border-bottom:none; }
+  .full-table tr.ign-row td { opacity:0.4; text-decoration:line-through; }
+  .empty-state { text-align:center; padding:30px 20px; color:var(--color-text-secondary); font-size:13px; }
+  .ts-list { display:flex; flex-direction:column; gap:6px; max-height:300px; overflow-y:auto; }
+  .ts-item { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:var(--border-radius-md); border:0.5px solid var(--color-border-tertiary); font-size:12px; }
+  .ts-time { font-variant-numeric:tabular-nums; font-weight:500; min-width:55px; color:var(--c-accent); }
+  .export-card { background:var(--color-background-secondary); border-radius:var(--border-radius-lg); padding:14px 16px; border:0.5px solid var(--color-border-tertiary); margin-bottom:12px; }
+  .export-card h3 { font-size:13px; font-weight:500; margin-bottom:6px; color:var(--color-text-primary); }
+  .export-card p { font-size:12px; color:var(--color-text-secondary); margin-bottom:10px; line-height:1.5; }
+  .overflow-scroll { overflow-x:auto; }
+  #fileInput { display:none; }
+  .info-bar { margin-top:8px; padding:7px 10px; background:var(--c-accent-light); border-radius:var(--border-radius-md); font-size:12px; color:#0C447C; display:flex; align-items:center; gap:8px; }
+  .save-btn { width:100%; padding:8px; font-size:13px; font-weight:500; background:var(--c-success-light); color:var(--c-success); border:0.5px solid var(--c-success); border-radius:var(--border-radius-md); cursor:pointer; display:none; margin-top:6px; }
+  .save-btn:hover { background:#C0DD97; }
+  .notif { position:absolute; bottom:16px; right:16px; background:var(--color-background-primary); border:0.5px solid var(--color-border-secondary); border-radius:var(--border-radius-md); padding:10px 16px; font-size:13px; z-index:100; transform:translateY(60px); opacity:0; transition:all 0.2s; pointer-events:none; max-width:260px; }
+  .notif.show { transform:translateY(0); opacity:1; }
+  .thai-badge { display:inline-flex; align-items:center; gap:4px; font-size:10px; background:#E8F5E9; color:#2E7D32; border:0.5px solid #A5D6A7; border-radius:999px; padding:2px 8px; margin-left:6px; }
+</style>
+
+<div class="app" style="position:relative;">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect x="2" y="5" width="14" height="12" rx="2" fill="#185FA5"/><polygon points="16,9 20,11 16,13" fill="#378ADD"/><rect x="5" y="8" width="4" height="2" rx="1" fill="#E6F1FB"/><rect x="5" y="11" width="6" height="2" rx="1" fill="#E6F1FB"/></svg>
+      <div>
+        <div style="display:flex;align-items:center;">
+          <span style="font-size:15px;font-weight:500;color:var(--color-text-primary);">BreakStep Analyzer</span>
+          <span class="thai-badge">รองรับภาษาไทย</span>
+        </div>
+        <div style="font-size:12px;color:var(--color-text-secondary);">Machine operation time study</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span id="sessionInfo" style="font-size:11px;color:var(--color-text-secondary);"></span>
+      <button class="btn sm" onclick="clearAll()">Clear session</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('record',this)">Record Steps</div>
+    <div class="tab" onclick="showTab('review',this)">Review & Edit</div>
+    <div class="tab" onclick="showTab('timestamps',this)">Timestamps</div>
+    <div class="tab" onclick="showTab('export',this)">Export</div>
+  </div>
+
+  <!-- RECORD TAB -->
+  <div id="tab-record" class="panel active">
+    <div class="two-col">
+      <div>
+        <div class="video-wrap">
+          <div id="videoPlaceholder" class="video-placeholder" onclick="document.getElementById('fileInput').click()">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><rect x="4" y="10" width="28" height="28" rx="4" fill="#333"/><polygon points="32,18 44,24 32,30" fill="#555"/><rect x="10" y="17" width="8" height="4" rx="2" fill="#666"/><rect x="10" y="24" width="12" height="4" rx="2" fill="#666"/></svg>
+            <p>คลิกเพื่ออัปโหลดวิดีโอ<br><span style="font-size:11px;opacity:0.6;">MP4, MOV, WebM supported</span></p>
+          </div>
+          <video id="videoEl" style="display:none;" preload="metadata"></video>
+          <div class="vc-bar" id="vcBar" style="display:none;">
+            <button class="vc-btn" id="playBtn" onclick="togglePlay()">&#9654;</button>
+            <div class="vc-progress" id="vcProgress" onclick="seekClick(event)"><div class="vc-fill" id="vcFill"></div></div>
+            <span class="vc-time" id="vcTime">0:00 / 0:00</span>
+            <button class="vc-btn" onclick="video.currentTime=Math.max(0,video.currentTime-5)">&#8592;5s</button>
+            <button class="vc-btn" onclick="video.currentTime=Math.min(video.duration||0,video.currentTime+5)">5s&#8594;</button>
+          </div>
+        </div>
+        <div class="url-row">
+          <button class="btn sm" onclick="document.getElementById('fileInput').click()">อัปโหลดวิดีโอ</button>
+          <input type="text" id="urlInput" placeholder="หรือวาง URL วิดีโอ..." />
+          <button class="btn sm" onclick="loadFromUrl()">Load</button>
+        </div>
+        <input type="file" id="fileInput" accept="video/*" onchange="loadFile(this)" />
+        <div class="info-bar">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="#185FA5" stroke-width="1.2"/><rect x="6.3" y="5.5" width="1.4" height="5" rx="0.7" fill="#185FA5"/><rect x="6.3" y="3.2" width="1.4" height="1.4" rx="0.7" fill="#185FA5"/></svg>
+          <strong>Start step</strong> เล่นวิดีโอ &nbsp;|&nbsp; <strong>Mark done</strong> หยุดและรอชื่อขั้นตอน &nbsp;|&nbsp; <strong>Save name</strong> บันทึก
+        </div>
+      </div>
+
+      <div class="side-panel">
+        <div class="card">
+          <div class="card-title">ตัวจับเวลา (Current Step Timer)</div>
+          <div class="timer-display" id="timerDisplay">00:00.0</div>
+          <div class="status-bar">
+            <div class="dot" id="recDot"></div>
+            <span id="recStatus">พร้อมใช้งาน — โหลดวิดีโอก่อน</span>
+          </div>
+          <div style="margin-top:10px;">
+            <input type="text" class="step-name-input" id="stepNameInput" placeholder="ชื่อขั้นตอน (กรอกก่อนหรือหลัง Mark done)..." />
+            <textarea class="notes-input" id="stepNotesInput" placeholder="หมายเหตุ (ไม่บังคับ)..."></textarea>
+          </div>
+          <button class="save-btn" id="saveNameBtn" onclick="saveStepName()">บันทึกชื่อ &amp; ดำเนินการต่อ (Save name)</button>
+          <div class="btn-row" style="margin-top:8px;">
+            <button class="btn primary" id="startBtn" onclick="startStep()">&#9654; Start step</button>
+            <button class="btn success" id="markBtn" onclick="markStep()" disabled>Mark done</button>
+            <button class="btn warn" id="ignoreBtn" onclick="markIgnored()" disabled>Ignore</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">ขั้นตอนที่บันทึก <span id="stepCount" style="font-size:11px;font-weight:400;color:var(--c-accent);"></span></div>
+          <div class="steps-list" id="stepsList"><div class="empty-state" style="padding:16px;">ยังไม่มีขั้นตอน</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Timestamp ด่วน</div>
+          <div class="url-row" style="margin-top:0;">
+            <input type="text" id="tsLabelInput" placeholder="ชื่อ timestamp..." />
+            <button class="btn sm" style="background:var(--c-accent-light);color:var(--c-accent);border-color:var(--c-accent);" onclick="addTimestamp()">+ Mark</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REVIEW TAB -->
+  <div id="tab-review" class="panel">
+    <div class="summary-grid">
+      <div class="metric"><div class="metric-label">ขั้นตอนทั้งหมด</div><div class="metric-val" id="metTotal">0</div></div>
+      <div class="metric"><div class="metric-label">ขั้นตอนที่ใช้งาน</div><div class="metric-val" id="metActive">0</div></div>
+      <div class="metric"><div class="metric-label">ที่ถูก Ignore</div><div class="metric-val" id="metIgnored">0</div></div>
+      <div class="metric"><div class="metric-label">เวลารวม</div><div class="metric-val" id="metTime">0:00</div></div>
+    </div>
+    <div class="card overflow-scroll">
+      <table class="full-table"><thead><tr><th>#</th><th>ชื่อขั้นตอน</th><th>เริ่ม</th><th>สิ้นสุด</th><th>ระยะเวลา</th><th>หมายเหตุ</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody id="reviewBody"></tbody></table>
+      <div id="reviewEmpty" class="empty-state">ยังไม่มีขั้นตอน</div>
+    </div>
+  </div>
+
+  <!-- TIMESTAMPS TAB -->
+  <div id="tab-timestamps" class="panel">
+    <div style="display:grid;grid-template-columns:1fr 300px;gap:16px;">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <span style="font-size:13px;font-weight:500;color:var(--color-text-primary);">Timestamps ทั้งหมด</span>
+          <button class="btn sm" onclick="clearTimestamps()">ล้างทั้งหมด</button>
+        </div>
+        <div class="ts-list" id="tsList"><div class="empty-state">ยังไม่มี timestamp</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">เพิ่ม Timestamp</div>
+        <label style="font-size:11px;color:var(--color-text-secondary);">เวลา (เว้นว่าง = เวลาวิดีโอปัจจุบัน)</label>
+        <input type="text" id="manualTsTime" placeholder="เช่น 2:34" class="step-name-input" style="margin-top:4px;" />
+        <label style="font-size:11px;color:var(--color-text-secondary);">ชื่อ / ชื่อการดำเนินงาน</label>
+        <input type="text" id="manualTsLabel" placeholder="ชื่อการดำเนินงาน..." class="step-name-input" style="margin-top:4px;" />
+        <button class="btn primary" style="width:100%;margin-top:4px;" onclick="addManualTimestamp()">เพิ่ม Timestamp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPORT TAB -->
+  <div id="tab-export" class="panel">
+    <div class="export-card" style="border-color:#A5D6A7;background:#E8F5E9;">
+      <h3 style="color:#2E7D32;">✓ รองรับภาษาไทย (Thai Language Support)</h3>
+      <p style="color:#388E3C;">ไฟล์ที่ส่งออกทั้งหมดใช้ UTF-8 with BOM ซึ่ง Excel จะอ่านภาษาไทยได้ถูกต้องโดยอัตโนมัติ</p>
+    </div>
+    <div class="export-card">
+      <h3>Export เป็น Excel (.csv)</h3>
+      <p>ชื่อขั้นตอน, เวลาเริ่ม/สิ้นสุด, ระยะเวลา, เปอร์เซ็นต์, ตำแหน่งวิดีโอ, หมายเหตุ และสถานะ</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn success" onclick="exportCSV(false)">Export เฉพาะขั้นตอนที่ใช้งาน</button>
+        <button class="btn sm" onclick="exportCSV(true)">Export ทั้งหมด (รวม Ignored)</button>
+      </div>
+    </div>
+    <div class="export-card">
+      <h3>Export Timestamps</h3>
+      <p>Timestamps ทั้งหมดพร้อมเวลาวิดีโอ, นาฬิกา และชื่อ</p>
+      <button class="btn success" onclick="exportTimestamps()">Export Timestamps</button>
+    </div>
+    <div class="export-card">
+      <h3>Export รายงานสรุป</h3>
+      <p>รายงานครบถ้วน: รายละเอียดขั้นตอน, เปอร์เซ็นต์, รายการที่ Ignore และ Timestamps</p>
+      <button class="btn success" onclick="exportSummary()">Export รายงานสรุป</button>
+    </div>
+    <div class="export-card" style="border-color:var(--c-accent);background:var(--c-accent-light);">
+      <h3 style="color:var(--c-accent);">วิธีเปิดใน Excel</h3>
+      <p style="color:#0C447C;">ดาวน์โหลดไฟล์ CSV → เปิด Excel → Data → From Text/CSV → เลือกไฟล์ → Load (Excel จะอ่านภาษาไทยได้ทันที)</p>
+    </div>
+  </div>
+
+  <div class="notif" id="notif"></div>
+</div>
+
+<script>
+let steps = [], timestamps = [], isRecording = false, isNaming = false;
+let currentStart = null, currentVideoTime = null, pendingStep = null;
+let timerInterval = null, videoFile = null;
+try { steps = JSON.parse(localStorage.getItem('bsa5_steps') || '[]'); timestamps = JSON.parse(localStorage.getItem('bsa5_ts') || '[]'); } catch(e) {}
+
+const video = document.getElementById('videoEl');
+
+video.addEventListener('timeupdate', () => {
+  if (!video.duration) return;
+  document.getElementById('vcFill').style.width = (video.currentTime / video.duration * 100).toFixed(2) + '%';
+  document.getElementById('vcTime').textContent = fmtVT(video.currentTime) + ' / ' + fmtVT(video.duration);
+});
+video.addEventListener('play', () => { document.getElementById('playBtn').innerHTML = '&#9646;&#9646;'; });
+video.addEventListener('pause', () => { document.getElementById('playBtn').innerHTML = '&#9654;'; });
+
+function fmtVT(s) { const m=Math.floor(s/60),ss=Math.floor(s%60); return m+':'+String(ss).padStart(2,'0'); }
+function togglePlay() { if(!video.src) return; video.paused ? video.play() : video.pause(); }
+function seekClick(e) { if(!video.duration) return; const r=document.getElementById('vcProgress').getBoundingClientRect(); video.currentTime=((e.clientX-r.left)/r.width)*video.duration; }
+
+function showVideoPlayer() {
+  document.getElementById('videoPlaceholder').style.display='none';
+  video.style.display='block';
+  document.getElementById('vcBar').style.display='flex';
+}
+
+function loadFile(input) {
+  const f=input.files[0]; if(!f) return;
+  videoFile=f.name; video.src=URL.createObjectURL(f);
+  showVideoPlayer(); document.getElementById('recStatus').textContent='โหลดวิดีโอแล้ว — กด Start step';
+  notify('โหลดวิดีโอแล้ว: '+f.name); updateSessionInfo();
+}
+function loadFromUrl() {
+  const u=document.getElementById('urlInput').value.trim(); if(!u) return;
+  videoFile=u.split('/').pop(); video.src=u;
+  showVideoPlayer(); notify('กำลังโหลดวิดีโอ...'); updateSessionInfo();
+}
+
+function saveData() { try{localStorage.setItem('bsa5_steps',JSON.stringify(steps));localStorage.setItem('bsa5_ts',JSON.stringify(timestamps));}catch(e){} }
+function notify(msg) { const n=document.getElementById('notif'); n.textContent=msg; n.classList.add('show'); setTimeout(()=>n.classList.remove('show'),2400); }
+
+function showTab(name,el) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active'); el.classList.add('active');
+  if(name==='review') renderReview();
+  if(name==='timestamps') renderTimestamps();
+}
+
+function fmtDur(ms) { const s=Math.floor(ms/1000),m=Math.floor(s/60),ss=s%60; return m+':'+String(ss).padStart(2,'0'); }
+function fmtTimer(ms) { const s=Math.floor(ms/1000),m=Math.floor(s/60),ss=s%60,ds=Math.floor((ms%1000)/100); return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+ds; }
+function fmtClock(d) { return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')+':'+d.getSeconds().toString().padStart(2,'0'); }
+function getVT() { return (video&&!isNaN(video.currentTime))?video.currentTime:null; }
+
+function startStep() {
+  if(isRecording||isNaming) return;
+  isRecording=true; currentStart=Date.now(); currentVideoTime=getVT();
+  document.getElementById('startBtn').disabled=true;
+  document.getElementById('markBtn').disabled=false;
+  document.getElementById('ignoreBtn').disabled=false;
+  document.getElementById('recDot').classList.remove('naming'); document.getElementById('recDot').classList.add('rec');
+  document.getElementById('recStatus').textContent='กำลังบันทึก...';
+  document.getElementById('stepNameInput').classList.remove('highlight');
+  document.getElementById('saveNameBtn').style.display='none';
+  timerInterval=setInterval(()=>{ document.getElementById('timerDisplay').textContent=fmtTimer(Date.now()-currentStart); },100);
+  if(video.src&&video.readyState>=2) video.play().catch(()=>{});
+}
+
+function stopRecording() {
+  isRecording=false; clearInterval(timerInterval); timerInterval=null;
+  document.getElementById('markBtn').disabled=true;
+  document.getElementById('ignoreBtn').disabled=true;
+  document.getElementById('recDot').classList.remove('rec');
+}
+
+function enterNamingMode() {
+  isNaming=true;
+  document.getElementById('startBtn').disabled=true;
+  document.getElementById('recDot').classList.add('naming');
+  document.getElementById('recStatus').textContent='พิมพ์ชื่อขั้นตอน แล้วกด "บันทึกชื่อ"';
+  const inp=document.getElementById('stepNameInput');
+  inp.value=''; inp.classList.add('highlight'); inp.placeholder='พิมพ์ชื่อขั้นตอนที่นี่...';
+  inp.focus();
+  document.getElementById('saveNameBtn').style.display='block';
+  inp.onkeydown=(e)=>{ if(e.key==='Enter') saveStepName(); };
+}
+
+function saveStepName() {
+  if(!isNaming||!pendingStep) return;
+  const name=document.getElementById('stepNameInput').value.trim()||('ขั้นตอนที่ '+steps.length);
+  const notes=document.getElementById('stepNotesInput').value.trim();
+  pendingStep.name=name; pendingStep.notes=notes;
+  steps.push(pendingStep); pendingStep=null;
+  saveData(); isNaming=false;
+  document.getElementById('startBtn').disabled=false;
+  document.getElementById('recDot').classList.remove('naming');
+  document.getElementById('recStatus').textContent='บันทึกแล้ว — กด Start step สำหรับขั้นตอนถัดไป';
+  document.getElementById('timerDisplay').textContent='00:00.0';
+  const inp=document.getElementById('stepNameInput');
+  inp.value=''; inp.classList.remove('highlight'); inp.placeholder='ชื่อขั้นตอน (กรอกก่อนหรือหลัง Mark done)...';
+  inp.onkeydown=null;
+  document.getElementById('stepNotesInput').value='';
+  document.getElementById('saveNameBtn').style.display='none';
+  renderStepsList(); updateSessionInfo();
+  notify('บันทึกแล้ว: '+name);
+}
+
+function markStep() {
+  if(!isRecording) return;
+  const dur=Date.now()-currentStart;
+  pendingStep={id:Date.now(),name:'',notes:'',startMs:currentStart,durationMs:dur,videoStart:currentVideoTime,videoEnd:getVT(),ignored:false};
+  stopRecording();
+  if(video&&!video.paused) video.pause();
+  renderStepsList(); enterNamingMode();
+}
+
+function markIgnored() {
+  if(!isRecording) return;
+  const name=document.getElementById('stepNameInput').value.trim()||('ขั้นตอนที่ถูก Ignore '+(steps.length+1));
+  const dur=Date.now()-currentStart;
+  steps.push({id:Date.now(),name,notes:'Ignored — การหยุดชะงัก',startMs:currentStart,durationMs:dur,videoStart:currentVideoTime,videoEnd:getVT(),ignored:true});
+  saveData(); stopRecording();
+  if(video&&!video.paused) video.pause();
+  document.getElementById('startBtn').disabled=false;
+  document.getElementById('recStatus').textContent='Ignored — กด Start step สำหรับขั้นตอนถัดไป';
+  document.getElementById('timerDisplay').textContent='00:00.0';
+  document.getElementById('stepNameInput').value=''; document.getElementById('stepNotesInput').value='';
+  document.getElementById('saveNameBtn').style.display='none';
+  renderStepsList(); updateSessionInfo(); notify('Ignored — วิดีโอหยุดแล้ว');
+}
+
+function toggleIgnore(id){const s=steps.find(x=>x.id===id);if(s){s.ignored=!s.ignored;saveData();renderStepsList();renderReview();updateSessionInfo();}}
+function deleteStep(id){steps=steps.filter(x=>x.id!==id);saveData();renderStepsList();renderReview();updateSessionInfo();notify('ลบขั้นตอนแล้ว');}
+
+function renderStepsList() {
+  const el=document.getElementById('stepsList');
+  document.getElementById('stepCount').textContent=steps.length?'('+steps.filter(s=>!s.ignored).length+'/'+steps.length+')':'';
+  const all=[...steps];
+  if(pendingStep) all.push({...pendingStep,_pending:true});
+  if(!all.length){el.innerHTML='<div class="empty-state" style="padding:16px;">ยังไม่มีขั้นตอน</div>';return;}
+  el.innerHTML=all.map((s,i)=>`
+    <div class="step-item ${s.ignored?'ignored':''} ${s._pending?'pending':''}">
+      <div class="step-num ${s.ignored?'ign':''}">${i+1}</div>
+      <div class="step-info">
+        <div class="step-title">${s._pending?'<em style="color:var(--c-warn);">กำลังตั้งชื่อ...</em>':s.name}</div>
+        <div class="step-meta">${fmtDur(s.durationMs)}${s.videoStart!=null?' · วิดีโอ '+s.videoStart.toFixed(1)+'s':''}</div>
+      </div>
+      <div style="display:flex;gap:4px;">
+        ${s._pending?'':'<button class="icon-btn" onclick="toggleIgnore('+s.id+')">'+(s.ignored?'↩':'⊘')+'</button><button class="icon-btn" onclick="deleteStep('+s.id+')">✕</button>'}
+      </div>
+    </div>`).join('');
+}
+
+function renderReview() {
+  const tbody=document.getElementById('reviewBody');
+  document.getElementById('reviewEmpty').style.display=steps.length?'none':'block';
+  const active=steps.filter(s=>!s.ignored),totalMs=active.reduce((a,s)=>a+s.durationMs,0);
+  document.getElementById('metTotal').textContent=steps.length;
+  document.getElementById('metActive').textContent=active.length;
+  document.getElementById('metIgnored').textContent=steps.filter(s=>s.ignored).length;
+  document.getElementById('metTime').textContent=fmtDur(totalMs);
+  tbody.innerHTML=steps.map((s,i)=>{
+    const sd=new Date(s.startMs),ed=new Date(s.startMs+s.durationMs);
+    const pct=(!s.ignored&&totalMs>0)?Math.round(s.durationMs/totalMs*100)+'%':'—';
+    return`<tr class="${s.ignored?'ign-row':''}">
+      <td>${i+1}</td>
+      <td><input type="text" value="${s.name}" onchange="updateField(${s.id},'name',this.value)" style="font-size:12px;border:none;background:transparent;color:var(--color-text-primary);width:120px;"/></td>
+      <td>${fmtClock(sd)}</td><td>${fmtClock(ed)}</td>
+      <td><strong>${fmtDur(s.durationMs)}</strong> <span style="font-size:11px;color:var(--color-text-secondary);">${pct}</span></td>
+      <td><input type="text" value="${s.notes}" onchange="updateField(${s.id},'notes',this.value)" style="font-size:12px;border:none;background:transparent;color:var(--color-text-secondary);width:100px;" placeholder="หมายเหตุ..."/></td>
+      <td><span class="badge ${s.ignored?'badge-ign':'badge-done'}">${s.ignored?'Ignored':'Done'}</span></td>
+      <td style="display:flex;gap:4px;"><button class="btn sm ${s.ignored?'':'warn'}" onclick="toggleIgnore(${s.id})">${s.ignored?'Restore':'Ignore'}</button><button class="btn sm danger" onclick="deleteStep(${s.id})">ลบ</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function updateField(id,field,val){const s=steps.find(x=>x.id===id);if(s){s[field]=val;saveData();}}
+
+function addTimestamp(){const label=document.getElementById('tsLabelInput').value.trim();if(!label)return;timestamps.push({id:Date.now(),label,videoTime:getVT(),wallTime:new Date().toISOString()});saveData();document.getElementById('tsLabelInput').value='';renderTimestamps();notify('Timestamp: '+label);}
+function addManualTimestamp(){const label=document.getElementById('manualTsLabel').value.trim();if(!label)return;const ts=document.getElementById('manualTsTime').value.trim();let vt=getVT();if(ts){const p=ts.split(':');vt=p.length===2?parseInt(p[0])*60+parseFloat(p[1]):parseFloat(p[0]);}timestamps.push({id:Date.now(),label,videoTime:isNaN(vt)?null:vt,wallTime:new Date().toISOString()});saveData();document.getElementById('manualTsLabel').value='';document.getElementById('manualTsTime').value='';renderTimestamps();notify('เพิ่ม Timestamp: '+label);}
+function deleteTimestamp(id){timestamps=timestamps.filter(x=>x.id!==id);saveData();renderTimestamps();}
+function clearTimestamps(){if(confirm('ล้าง Timestamp ทั้งหมด?')){timestamps=[];saveData();renderTimestamps();}}
+
+function renderTimestamps(){const el=document.getElementById('tsList');if(!timestamps.length){el.innerHTML='<div class="empty-state">ยังไม่มี timestamp</div>';return;}el.innerHTML=timestamps.map(t=>{const wt=new Date(t.wallTime);return`<div class="ts-item"><div class="ts-time">${t.videoTime!=null?fmtVT(t.videoTime):'--:--'}</div><div style="flex:1;"><strong style="color:var(--color-text-primary);">${t.label}</strong><br><span style="color:var(--color-text-secondary);font-size:11px;">นาฬิกา: ${fmtClock(wt)}</span></div><button class="icon-btn" onclick="deleteTimestamp(${t.id})">✕</button></div>`;}).join('');}
+
+function updateSessionInfo(){const active=steps.filter(s=>!s.ignored);document.getElementById('sessionInfo').textContent=active.length+' ขั้นตอน'+(videoFile?' · '+String(videoFile).split('/').pop().split('\\').pop():'');}
+
+function clearAll(){if(!confirm('ล้างขั้นตอนและ Timestamp ทั้งหมด?'))return;steps=[];timestamps=[];pendingStep=null;isNaming=false;saveData();renderStepsList();renderReview();renderTimestamps();updateSessionInfo();document.getElementById('recStatus').textContent='พร้อมใช้งาน — โหลดวิดีโอก่อน';document.getElementById('timerDisplay').textContent='00:00.0';document.getElementById('startBtn').disabled=false;document.getElementById('saveNameBtn').style.display='none';document.getElementById('stepNameInput').classList.remove('highlight');notify('ล้างข้อมูลแล้ว');}
+
+// ── UTF-8 BOM download: fixes Thai (and all non-ASCII) in Excel ──
+function dl(filename, content) {
+  const BOM = '\uFEFF'; // UTF-8 BOM — tells Excel to read as UTF-8
+  const blob = new Blob([BOM + content], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+function esc(v){v=String(v==null?'':v);return(v.includes(',')||v.includes('"')||v.includes('\n'))?'"'+v.replace(/"/g,'""')+'"':v;}
+
+function exportCSV(all){
+  const list=all?steps:steps.filter(s=>!s.ignored);
+  if(!list.length){notify('ไม่มีขั้นตอนให้ Export');return;}
+  const active=steps.filter(s=>!s.ignored),total=active.reduce((a,s)=>a+s.durationMs,0);
+  const rows=[['ลำดับ','ชื่อขั้นตอน','เวลาเริ่ม','เวลาสิ้นสุด','ระยะเวลา (วินาที)','ระยะเวลา (นาที:วินาที)','เปอร์เซ็นต์','ตำแหน่งวิดีโอเริ่ม (วินาที)','ตำแหน่งวิดีโอสิ้นสุด (วินาที)','หมายเหตุ','สถานะ']];
+  list.forEach((s,i)=>{
+    const sd=new Date(s.startMs),ed=new Date(s.startMs+s.durationMs);
+    const pct=(!s.ignored&&total>0)?(s.durationMs/total*100).toFixed(1)+'%':(s.ignored?'Ignored':'0%');
+    rows.push([i+1,s.name,fmtClock(sd),fmtClock(ed),(s.durationMs/1000).toFixed(2),fmtDur(s.durationMs),pct,s.videoStart!=null?s.videoStart.toFixed(2):'',s.videoEnd!=null?s.videoEnd.toFixed(2):'',s.notes,s.ignored?'Ignored':'ใช้งาน']);
+  });
+  rows.push([],['สรุป'],['ขั้นตอนที่ใช้งาน',active.length],['ขั้นตอนที่ Ignore',steps.filter(s=>s.ignored).length],['เวลารวม (ใช้งาน)',fmtDur(total)],['เวลารวม (วินาที)',(total/1000).toFixed(2)],['ไฟล์วิดีโอ',videoFile||'N/A'],['วันที่ Export',new Date().toLocaleString('th-TH')]);
+  dl('breakstep_analysis.csv',rows.map(r=>r.map(esc).join(',')).join('\n'));
+  notify('Export สำเร็จ! รองรับภาษาไทย ✓');
+}
+
+function exportTimestamps(){
+  if(!timestamps.length){notify('ไม่มี Timestamp');return;}
+  const rows=[['ลำดับ','ชื่อ','เวลาวิดีโอ (วินาที)','เวลาวิดีโอ (นาที:วินาที)','นาฬิกา']];
+  timestamps.forEach((t,i)=>{const wt=new Date(t.wallTime);rows.push([i+1,t.label,t.videoTime!=null?t.videoTime.toFixed(2):'',t.videoTime!=null?fmtVT(t.videoTime):'',fmtClock(wt)]);});
+  dl('breakstep_timestamps.csv',rows.map(r=>r.map(esc).join(',')).join('\n'));
+  notify('Export Timestamps สำเร็จ! ✓');
+}
+
+function exportSummary(){
+  const active=steps.filter(s=>!s.ignored),total=active.reduce((a,s)=>a+s.durationMs,0);
+  const rows=[['BreakStep Analyzer — รายงานสรุป'],['ไฟล์วิดีโอ:',videoFile||'N/A'],['วันที่:',new Date().toLocaleString('th-TH')],['ขั้นตอนที่ใช้งาน:',active.length],['ขั้นตอนที่ Ignore:',steps.filter(s=>s.ignored).length],['เวลารวม:',fmtDur(total)],[],['รายละเอียดขั้นตอน','','','',''],['ลำดับ','ชื่อ','วินาที','นาที:วินาที','%','หมายเหตุ']];
+  active.forEach((s,i)=>rows.push([i+1,s.name,(s.durationMs/1000).toFixed(2),fmtDur(s.durationMs),total>0?(s.durationMs/total*100).toFixed(1)+'%':'0%',s.notes]));
+  const ign=steps.filter(s=>s.ignored);
+  if(ign.length){rows.push([],['ขั้นตอนที่ถูก Ignore'],['ลำดับ','ชื่อ','วินาที','นาที:วินาที','หมายเหตุ']);ign.forEach((s,i)=>rows.push([i+1,s.name,(s.durationMs/1000).toFixed(2),fmtDur(s.durationMs),s.notes]));}
+  if(timestamps.length){rows.push([],['Timestamps'],['ลำดับ','ชื่อ','เวลาวิดีโอ','นาฬิกา']);timestamps.forEach((t,i)=>rows.push([i+1,t.label,t.videoTime!=null?fmtVT(t.videoTime):'N/A',new Date(t.wallTime).toLocaleTimeString('th-TH')]));}
+  dl('breakstep_summary.csv',rows.map(r=>r.map(esc).join(',')).join('\n'));
+  notify('Export รายงานสรุปสำเร็จ! ✓');
+}
+
+renderStepsList(); renderTimestamps(); updateSessionInfo();
+</script>
